@@ -1,93 +1,250 @@
 
-# SwimTracker — Python + Streamlit
-# Установка: pip install streamlit pandas plotly
-# Запуск: streamlit run main.py
-
 from __future__ import annotations
+
 import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
-import plotly.express as px
 import streamlit as st
+
+
+# =========================================================
+# НАСТРОЙКИ
+# =========================================================
 
 DB_PATH = Path(__file__).resolve().parent / "swimtracker.db"
 
 st.set_page_config(
     page_title="SwimTracker",
     page_icon="🏊",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
+
+# =========================================================
+# ДИЗАЙН
+# =========================================================
 
 st.markdown("""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --bg: #07111f;
+    --panel: #101f32;
+    --panel2: #142941;
+    --border: #203c55;
+    --text: #edf8ff;
+    --muted: #91a9bd;
+    --cyan: #36dfd0;
+    --blue: #3999ff;
+}
+
+html, body, [class*="css"] {
+    font-family: 'Manrope', sans-serif;
+}
+
 .stApp {
-    background: radial-gradient(
-        ellipse at 80% 0%,
-        #102b49 0%,
-        #081321 48%,
-        #07111e 100%
-    );
-    color: #edf5ff;
+    background:
+        radial-gradient(ellipse at 75% 0%, #123b50 0%, transparent 38%),
+        linear-gradient(145deg, #07111f, #091827 65%, #071321);
+    color: var(--text);
 }
-[data-testid="stSidebar"] {
-    background: #091625;
-    border-right: 1px solid #203a58;
-}
+
 .block-container {
-    padding-top: 1.7rem;
     max-width: 1450px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
 }
-[data-testid="stMetric"] {
-    background: linear-gradient(145deg,#142943,#0d1d31);
-    border: 1px solid #294666;
-    padding: 17px;
-    border-radius: 15px;
+
+[data-testid="stSidebar"] {
+    background: #091827;
+    border-right: 1px solid #1d354c;
 }
-[data-testid="stMetricLabel"] {
-    color: #a9bfd9;
+
+[data-testid="stSidebar"] > div {
+    padding-top: 1.5rem;
 }
-[data-testid="stMetricValue"] {
-    color: #f2f8ff;
+
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+    color: #a8bdcf;
 }
-.stButton>button,
-.stFormSubmitButton>button {
-    border-radius: 10px;
-    border: 1px solid #287cc0;
-    background: linear-gradient(100deg,#1267b8,#168bd4);
-    color: white;
+
+h1, h2, h3 {
+    color: #f1f8ff !important;
+    letter-spacing: -0.035em;
 }
-[data-testid="stForm"] {
-    background: #0d1d30;
-    border: 1px solid #29415f;
-    border-radius: 15px;
-    padding: 18px;
+
+h1 {
+    font-weight: 800 !important;
 }
+
+p, label, .stCaption {
+    color: #a9bfd1;
+}
+
 .hero {
-    padding: 28px 30px;
-    border: 1px solid #28547c;
-    border-radius: 20px;
-    background: linear-gradient(
-        105deg,
-        rgba(5,18,34,.98),
-        rgba(9,46,78,.88)
-    );
-    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+    padding: 35px;
+    border-radius: 24px;
+    border: 1px solid #24536a;
+    background:
+        radial-gradient(circle at 85% 25%, rgba(54,223,208,.18), transparent 30%),
+        linear-gradient(120deg, #10253a, #12334b);
+    margin-bottom: 24px;
 }
-.hero small {
-    color: #65caff;
-    letter-spacing: .15em;
+
+.hero-tag {
+    color: #56e7d9;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
 }
+
 .hero h1 {
-    font-size: 2.3rem;
-    color: #f3f8ff;
+    font-size: clamp(28px, 4vw, 43px);
+    margin: 14px 0 8px;
 }
+
 .hero p {
-    color: #c4d8ec;
+    font-size: 14px;
+    max-width: 620px;
+    color: #bfd4e5;
+    margin-bottom: 0;
+}
+
+.stat-card {
+    background: linear-gradient(145deg, #142b42, #0d1d30);
+    border: 1px solid #24445f;
+    border-radius: 18px;
+    padding: 19px 20px;
+    min-height: 112px;
+    margin-bottom: 12px;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #9bb4c9;
+    margin-bottom: 10px;
+}
+
+.stat-value {
+    font-size: 27px;
+    font-weight: 800;
+    color: #f4fbff;
+    letter-spacing: -1px;
+}
+
+.stat-note {
+    font-size: 11px;
+    color: #55dcca;
+    margin-top: 5px;
+}
+
+.section-card {
+    background: rgba(16, 31, 50, .82);
+    border: 1px solid #203c55;
+    border-radius: 18px;
+    padding: 21px;
+    margin-bottom: 17px;
+}
+
+div[data-testid="stForm"] {
+    background: #101f32;
+    border: 1px solid #24445f;
+    border-radius: 18px;
+    padding: 22px;
+}
+
+.stButton > button,
+.stFormSubmitButton > button {
+    background: linear-gradient(100deg, #087f91, #16b7aa);
+    color: #04151e;
+    border: 0;
+    border-radius: 11px;
+    font-weight: 800;
+    min-height: 43px;
+    transition: .2s ease;
+}
+
+.stButton > button:hover,
+.stFormSubmitButton > button:hover {
+    background: linear-gradient(100deg, #16b7aa, #45e6d6);
+    color: #04151e;
+    border: 0;
+    transform: translateY(-1px);
+}
+
+.stTextInput input,
+.stNumberInput input,
+.stDateInput input,
+.stSelectbox div[data-baseweb="select"] {
+    background: #0b1b2c;
+    border-color: #294761;
+    border-radius: 10px;
+}
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+}
+
+.stTabs [data-baseweb="tab"] {
+    background: #102238;
+    border-radius: 10px;
+    padding: 10px 18px;
+}
+
+.stTabs [aria-selected="true"] {
+    background: #164052 !important;
+    color: #55e4d4 !important;
+}
+
+[data-testid="stMetric"] {
+    background: #12263b;
+    border: 1px solid #24445f;
+    border-radius: 15px;
+    padding: 15px;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #a9bfd1;
+}
+
+[data-testid="stMetricValue"] {
+    color: #f4fbff;
+}
+
+[data-testid="stDataFrame"] {
+    border: 1px solid #24445f;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+hr {
+    border-color: #203c55;
+}
+
+div[data-testid="stAlert"] {
+    border-radius: 12px;
+}
+
+footer {
+    visibility: hidden;
+}
+
+#MainMenu {
+    visibility: hidden;
 }
 </style>
 """, unsafe_allow_html=True)
+
+
+# =========================================================
+# ДАННЫЕ И БАЗА
+# =========================================================
 
 STYLES = [
     "Вольный стиль",
@@ -112,17 +269,15 @@ POOLS = [
 ]
 
 
-# ---------------- БАЗА ДАННЫХ ----------------
-
 def connect():
-    c = sqlite3.connect(DB_PATH)
-    c.row_factory = sqlite3.Row
-    return c
+    con = sqlite3.connect(DB_PATH)
+    con.row_factory = sqlite3.Row
+    return con
 
 
 def init_db():
-    with connect() as c:
-        c.executescript("""
+    with connect() as con:
+        con.executescript("""
         CREATE TABLE IF NOT EXISTS workouts(
             id INTEGER PRIMARY KEY,
             workout_date TEXT NOT NULL,
@@ -150,75 +305,98 @@ def init_db():
 
 
 def query(sql, params=()):
-    with connect() as c:
-        return pd.read_sql_query(sql, c, params=params)
+    with connect() as con:
+        return pd.read_sql_query(sql, con, params=params)
 
 
-def workouts():
-    d = query(
+def get_workouts():
+    data = query(
         "SELECT * FROM workouts ORDER BY workout_date DESC, id DESC"
     )
-    if not d.empty:
-        d["workout_date"] = pd.to_datetime(d.workout_date)
-    return d
+    if not data.empty:
+        data["workout_date"] = pd.to_datetime(data["workout_date"])
+    return data
 
 
-def results():
-    d = query(
+def get_results():
+    data = query(
         "SELECT * FROM results ORDER BY result_date DESC, id DESC"
     )
-    if not d.empty:
-        d["result_date"] = pd.to_datetime(d.result_date)
-    return d
+    if not data.empty:
+        data["result_date"] = pd.to_datetime(data["result_date"])
+    return data
 
 
-def fmt(sec):
-    m, s = divmod(int(sec), 60)
-    return f"{m}:{s:02d}"
-
-
-def water(day):
-    with connect() as c:
-        r = c.execute(
+def get_water(day):
+    with connect() as con:
+        row = con.execute(
             "SELECT glasses FROM water_log WHERE log_date=?",
             (day.isoformat(),)
         ).fetchone()
-    return int(r[0]) if r else 0
+    return int(row[0]) if row else 0
 
 
-def set_water(day, n):
-    with connect() as c:
-        c.execute("""
-            INSERT INTO water_log VALUES(?,?)
+def set_water(day, amount):
+    with connect() as con:
+        con.execute("""
+            INSERT INTO water_log(log_date, glasses)
+            VALUES (?, ?)
             ON CONFLICT(log_date)
             DO UPDATE SET glasses=excluded.glasses
-        """, (day.isoformat(), max(0, n)))
+        """, (day.isoformat(), max(0, amount)))
 
 
-def chart_layout(fig, height=330):
-    fig.update_layout(
-        height=height,
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        font_color="#dcecff",
-        margin=dict(l=15, r=15, t=40, b=15),
-        xaxis=dict(gridcolor="#203954"),
-        yaxis=dict(gridcolor="#203954")
-    )
-    return fig
+def format_time(seconds):
+    minutes, seconds = divmod(int(seconds), 60)
+    return f"{minutes}:{seconds:02d}"
+
+
+def stat_card(label, value, note=""):
+    st.markdown(f"""
+    <div class="stat-card">
+        <div class="stat-label">{label}</div>
+        <div class="stat-value">{value}</div>
+        <div class="stat-note">{note}</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+
+def section_title(title, subtitle=None):
+    st.markdown(f"## {title}")
+    if subtitle:
+        st.caption(subtitle)
 
 
 init_db()
 
+w = get_workouts()
+r = get_results()
 
-# ---------------- БОКОВОЕ МЕНЮ ----------------
+total_distance = int(w["distance_m"].sum()) if not w.empty else 0
+total_minutes = int(w["duration_min"].sum()) if not w.empty else 0
+
+
+# =========================================================
+# БОКОВОЕ МЕНЮ
+# =========================================================
 
 with st.sidebar:
-    st.markdown("# 🏊 SwimTracker")
-    st.caption("Твой дневник плавания")
+    st.markdown("""
+    <div style="padding: 8px 0 20px;">
+        <div style="font-size:30px;">🏊</div>
+        <div style="font-size:22px;font-weight:800;color:#effaff;">
+            SwimTracker
+        </div>
+        <div style="font-size:12px;color:#7f9bb2;">
+            Твой спортивный дневник
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("### МЕНЮ")
 
     page = st.radio(
-        "Навигация",
+        "Разделы",
         [
             "Главная",
             "Тренировки",
@@ -231,75 +409,79 @@ with st.sidebar:
     )
 
     st.divider()
-    st.caption("Личные записи хранятся в SQLite.")
+
+    st.markdown("""
+    <div style="
+        background:#10263a;
+        border:1px solid #23445e;
+        border-radius:13px;
+        padding:13px;
+        font-size:12px;
+        color:#9bb4c9;">
+        <span style="color:#42dfd0;font-weight:800;">●</span>
+        Данные сохраняются локально в SQLite
+    </div>
+    """, unsafe_allow_html=True)
 
 
-w = workouts()
-r = results()
-
-total_m = int(w.distance_m.sum()) if not w.empty else 0
-total_min = int(w.duration_min.sum()) if not w.empty else 0
-
-
-# ---------------- ГЛАВНАЯ ----------------
+# =========================================================
+# ГЛАВНАЯ
+# =========================================================
 
 if page == "Главная":
 
     st.markdown("""
-    <div class='hero'>
-        <small>SWIM SMARTER · SWIM STRONGER</small>
+    <div class="hero">
+        <div class="hero-tag">SWIM SMARTER · SWIM STRONGER</div>
         <h1>Твой путь к водным вершинам</h1>
         <p>
-        Записывай занятия, наблюдай за прогрессом
-        и отмечай достижения — тренировка за тренировкой.
+            Следи за тренировками, анализируй результаты
+            и отмечай свой прогресс. Каждый заплыв имеет значение.
         </p>
     </div>
     """, unsafe_allow_html=True)
 
     a, b, c, d = st.columns(4)
 
-    a.metric("🏊 Тренировок", len(w))
+    with a:
+        stat_card("🏊 ТРЕНИРОВКИ", len(w), "Всего занятий")
 
-    b.metric(
-        "📍 Дистанция",
-        f"{total_m:,} м".replace(",", " ")
-    )
+    with b:
+        stat_card(
+            "📍 ДИСТАНЦИЯ",
+            f"{total_distance:,} м".replace(",", " "),
+            "Общий километраж"
+        )
 
-    c.metric(
-        "⏱️ В бассейне",
-        f"{total_min // 60} ч {total_min % 60} мин"
-    )
+    with c:
+        stat_card(
+            "⏱️ ВРЕМЯ В БАССЕЙНЕ",
+            f"{total_minutes // 60} ч {total_minutes % 60} мин",
+            "Общее время занятий"
+        )
 
-    d.metric("🏆 Контрольных результатов", len(r))
+    with d:
+        stat_card("🏆 РЕЗУЛЬТАТЫ", len(r), "Контрольных заплывов")
 
-    left, right = st.columns([1.6, 1])
+    left, right = st.columns([1.65, 1])
 
     with left:
-        st.subheader("📊 Последние тренировки")
+        section_title("Последние тренировки", "Твоя активность")
 
         if w.empty:
             st.info(
-                "Пока нет записей. Открой раздел "
-                "«Тренировки», чтобы добавить первое занятие."
+                "Пока нет тренировок. Перейди в раздел «Тренировки» "
+                "и добавь первое занятие."
             )
         else:
-            recent = w.head(8).sort_values("workout_date")
+            recent = w.head(8).copy()
+            recent["Дата"] = recent["workout_date"].dt.strftime("%d.%m")
+            recent = recent.sort_values("workout_date")
 
-            fig = px.bar(
-                recent,
-                x="workout_date",
-                y="distance_m",
-                color="style",
-                labels={
-                    "workout_date": "Дата",
-                    "distance_m": "Дистанция, м",
-                    "style": "Стиль"
-                }
-            )
-
-            st.plotly_chart(
-                chart_layout(fig),
-                use_container_width=True
+            st.bar_chart(
+                recent.set_index("Дата")["distance_m"],
+                color="#36cfc2",
+                height=250
             )
 
             st.dataframe(
@@ -315,52 +497,56 @@ if page == "Главная":
                     "duration_min": "Минуты",
                     "style": "Стиль",
                     "feeling": "Самочувствие"
-                }),
+                }).assign(
+                    Дата=lambda x: x["Дата"].dt.strftime("%d.%m.%Y")
+                ),
                 hide_index=True,
                 use_container_width=True
             )
 
     with right:
-        st.subheader("🍎 Идеи питания")
+        section_title("Питание и восстановление")
 
         st.markdown("""
-        **Завтрак** — каша, йогурт, ягоды и орехи.
+        <div class="section-card">
+            <h4>🥣 Завтрак</h4>
+            <p>Каша, йогурт, ягоды и орехи.</p>
+            <hr>
+            <h4>🍚 Обед</h4>
+            <p>Рис, паста, белковый продукт и овощи.</p>
+            <hr>
+            <h4>🍌 Перекус</h4>
+            <p>Фрукт, йогурт или бутерброд.</p>
+            <hr>
+            <h4>🐟 Ужин</h4>
+            <p>Рыба или бобовые, картофель и салат.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
-        **Обед** — рис или паста, белковый продукт и овощи.
+        section_title("Вода сегодня")
 
-        **Перекус** — фрукт, йогурт или бутерброд.
-
-        **Ужин** — рыба или бобовые, картофель и салат.
-        """)
-
-        st.divider()
-
-        n = water(date.today())
-
-        st.metric("💧 Стаканов отмечено сегодня", n)
+        amount = get_water(date.today())
+        st.metric("Отмечено стаканов", amount)
 
         x, y = st.columns(2)
 
         if x.button("−", key="home_minus", use_container_width=True):
-            set_water(date.today(), n - 1)
+            set_water(date.today(), amount - 1)
             st.rerun()
 
         if y.button("＋ Стакан", key="home_plus", use_container_width=True):
-            set_water(date.today(), n + 1)
+            set_water(date.today(), amount + 1)
             st.rerun()
 
-    st.caption(
-        "Питание и вода — общие ориентиры, "
-        "а не строгие нормы."
-    )
 
-
-# ---------------- ТРЕНИРОВКИ ----------------
+# =========================================================
+# ТРЕНИРОВКИ
+# =========================================================
 
 elif page == "Тренировки":
 
     st.title("🥽 Тренировки")
-    st.caption("Добавляй занятия и веди историю плавания.")
+    st.caption("Записывай занятия и сохраняй историю плавания.")
 
     with st.form("workout_form", clear_on_submit=True):
 
@@ -368,25 +554,30 @@ elif page == "Тренировки":
 
         day = a.date_input("Дата", date.today())
 
-        dist = b.number_input(
+        distance = b.number_input(
             "Дистанция, метры",
-            1, 50000, 1000, 50
+            min_value=1,
+            max_value=50000,
+            value=1000,
+            step=50
         )
 
-        mins = c.number_input(
+        duration = c.number_input(
             "Продолжительность, минуты",
-            1, 600, 30
+            min_value=1,
+            max_value=600,
+            value=30
         )
 
         a, b, c = st.columns(3)
 
-        style = a.selectbox("Стиль", STYLES)
+        style = a.selectbox("Стиль плавания", STYLES)
         pool = b.selectbox("Бассейн", POOLS)
-        feel = c.selectbox("Самочувствие", FEELINGS)
+        feeling = c.selectbox("Самочувствие", FEELINGS)
 
         notes = st.text_area(
             "Заметки",
-            placeholder="Что получилось? Над чем хочешь поработать?"
+            placeholder="Что получилось? Что хотелось бы отметить?"
         )
 
         submitted = st.form_submit_button(
@@ -395,51 +586,40 @@ elif page == "Тренировки":
         )
 
         if submitted:
-
             with connect() as con:
                 con.execute("""
                     INSERT INTO workouts(
-                        workout_date,
-                        distance_m,
-                        duration_min,
-                        style,
-                        pool,
-                        feeling,
-                        notes
+                        workout_date, distance_m, duration_min,
+                        style, pool, feeling, notes
                     )
-                    VALUES(?,?,?,?,?,?,?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                 """, (
                     day.isoformat(),
-                    int(dist),
-                    int(mins),
+                    int(distance),
+                    int(duration),
                     style,
                     pool,
-                    feel,
+                    feeling,
                     notes.strip()
                 ))
 
             st.success("Тренировка сохранена!")
             st.rerun()
 
-    st.subheader("История занятий")
+    st.divider()
+    section_title("История занятий")
 
     if w.empty:
         st.info("История пока пуста.")
-
     else:
         view = w.copy()
-        view.workout_date = view.workout_date.dt.strftime("%d.%m.%Y")
+        view["workout_date"] = view["workout_date"].dt.strftime("%d.%m.%Y")
 
         st.dataframe(
             view[[
-                "id",
-                "workout_date",
-                "distance_m",
-                "duration_min",
-                "style",
-                "pool",
-                "feeling",
-                "notes"
+                "id", "workout_date", "distance_m",
+                "duration_min", "style", "pool",
+                "feeling", "notes"
             ]].rename(columns={
                 "id": "ID",
                 "workout_date": "Дата",
@@ -455,94 +635,92 @@ elif page == "Тренировки":
         )
 
         with st.expander("Удалить ошибочную запись"):
-
             rid = st.number_input(
                 "ID тренировки",
                 min_value=1,
-                step=1
+                step=1,
+                key="delete_workout_id"
             )
 
             if st.button("Удалить тренировку"):
-
                 with connect() as con:
                     con.execute(
                         "DELETE FROM workouts WHERE id=?",
                         (int(rid),)
                     )
-
+                st.success("Запись удалена.")
                 st.rerun()
 
 
-# ---------------- ГРАФИКИ ----------------
+# =========================================================
+# ГРАФИКИ
+# =========================================================
 
 elif page == "Графики":
 
     st.title("📈 Аналитика прогресса")
+    st.caption("Смотри, как меняется объём твоих занятий.")
 
     if w.empty:
         st.info("Добавь тренировки, чтобы увидеть графики.")
-
     else:
+        ordered = w.sort_values("workout_date").copy()
+        ordered["Дата"] = ordered["workout_date"].dt.strftime("%d.%m.%Y")
 
-        fig = px.line(
-            w.sort_values("workout_date"),
-            x="workout_date",
-            y="distance_m",
-            markers=True,
-            color="style",
-            labels={
-                "workout_date": "Дата",
-                "distance_m": "Дистанция, м",
-                "style": "Стиль"
-            },
-            title="Дистанция по тренировкам"
+        section_title("Дистанция по тренировкам")
+
+        st.line_chart(
+            ordered.set_index("Дата")["distance_m"],
+            color="#36cfc2",
+            height=330
         )
 
-        st.plotly_chart(
-            chart_layout(fig, 390),
-            use_container_width=True
+        section_title("Дистанция по стилям")
+
+        by_style = (
+            w.groupby("style")["distance_m"]
+            .sum()
+            .sort_values(ascending=False)
         )
 
-        by = w.groupby("style", as_index=False).distance_m.sum()
-
-        fig = px.pie(
-            by,
-            names="style",
-            values="distance_m",
-            hole=.55,
-            title="Дистанция по стилям"
-        )
-
-        st.plotly_chart(
-            chart_layout(fig),
-            use_container_width=True
+        st.bar_chart(
+            by_style,
+            color="#3999ff",
+            height=280
         )
 
         a, b, c = st.columns(3)
 
-        a.metric(
-            "Средняя дистанция",
-            f"{w.distance_m.mean():,.0f} м".replace(",", " ")
-        )
+        with a:
+            stat_card(
+                "СРЕДНЯЯ ДИСТАНЦИЯ",
+                f"{w.distance_m.mean():,.0f} м".replace(",", " "),
+                "На одну тренировку"
+            )
 
-        b.metric(
-            "Самая длинная",
-            f"{w.distance_m.max():,} м".replace(",", " ")
-        )
+        with b:
+            stat_card(
+                "САМАЯ ДЛИННАЯ",
+                f"{w.distance_m.max():,} м".replace(",", " "),
+                "За одно занятие"
+            )
 
-        c.metric("Всего минут", total_min)
+        with c:
+            stat_card(
+                "ОБЩЕЕ ВРЕМЯ",
+                f"{total_minutes} мин",
+                "Все тренировки"
+            )
 
 
-# ---------------- РЕЗУЛЬТАТЫ ----------------
+# =========================================================
+# РЕЗУЛЬТАТЫ
+# =========================================================
 
 elif page == "Результаты":
 
     st.title("🏆 Личные результаты")
-
-    st.caption(
-        "Записывай контрольные заплывы "
-        "и сравнивай собственные результаты."
-    )
+    st.caption("Записывай контрольные заплывы и сравнивай свои времена.")
 
     with st.form("result_form", clear_on_submit=True):
 
@@ -554,7 +732,7 @@ elif page == "Результаты":
             key="result_day"
         )
 
-        dist = b.selectbox(
+        distance = b.selectbox(
             "Дистанция",
             [50, 100, 200, 400, 800, 1500],
             format_func=lambda x: f"{x} м"
@@ -568,8 +746,8 @@ elif page == "Результаты":
 
         a, b = st.columns(2)
 
-        mm = a.number_input("Минуты", 0, 99, 1)
-        ss = b.number_input("Секунды", 0, 59, 30)
+        minutes = a.number_input("Минуты", 0, 99, 1)
+        seconds = b.number_input("Секунды", 0, 59, 30)
 
         submitted = st.form_submit_button(
             "＋ Добавить результат",
@@ -577,55 +755,55 @@ elif page == "Результаты":
         )
 
         if submitted:
+            total_seconds = int(minutes) * 60 + int(seconds)
 
-            total = int(mm) * 60 + int(ss)
-
-            if total <= 0:
+            if total_seconds <= 0:
                 st.error("Укажи время больше нуля.")
-
             else:
-
                 with connect() as con:
                     con.execute("""
                         INSERT INTO results(
-                            result_date,
-                            distance_m,
-                            time_seconds,
-                            style
+                            result_date, distance_m,
+                            time_seconds, style
                         )
-                        VALUES(?,?,?,?,?)
-                    """.replace("?,?,?,?,?", "?,?,?,?"), (
+                        VALUES (?, ?, ?, ?)
+                    """, (
                         day.isoformat(),
-                        int(dist),
-                        total,
+                        int(distance),
+                        total_seconds,
                         style
                     ))
 
                 st.success("Результат добавлен!")
                 st.rerun()
 
+    st.divider()
+
     if r.empty:
         st.info("Пока нет контрольных результатов.")
-
     else:
+        section_title("Лучшие времена")
 
-        for dist, group in r.groupby("distance_m"):
-            st.metric(
-                f"Лучшее время · {dist} м",
-                fmt(group.time_seconds.min())
-            )
+        distances = sorted(r["distance_m"].unique())
+
+        cols = st.columns(min(len(distances), 3))
+
+        for i, dist in enumerate(distances):
+            best = r[r["distance_m"] == dist]["time_seconds"].min()
+            with cols[i % len(cols)]:
+                stat_card(
+                    f"ЛУЧШЕЕ ВРЕМЯ · {dist} М",
+                    format_time(best),
+                    "Твой лучший результат"
+                )
 
         view = r.copy()
-        view.result_date = view.result_date.dt.strftime("%d.%m.%Y")
-        view["Время"] = view.time_seconds.apply(fmt)
+        view["result_date"] = view["result_date"].dt.strftime("%d.%m.%Y")
+        view["Время"] = view["time_seconds"].apply(format_time)
 
         st.dataframe(
             view[[
-                "id",
-                "result_date",
-                "distance_m",
-                "Время",
-                "style"
+                "id", "result_date", "distance_m", "Время", "style"
             ]].rename(columns={
                 "id": "ID",
                 "result_date": "Дата",
@@ -637,7 +815,6 @@ elif page == "Результаты":
         )
 
         with st.expander("Удалить ошибочный результат"):
-
             rid = st.number_input(
                 "ID результата",
                 min_value=1,
@@ -646,21 +823,23 @@ elif page == "Результаты":
             )
 
             if st.button("Удалить результат"):
-
                 with connect() as con:
                     con.execute(
                         "DELETE FROM results WHERE id=?",
                         (int(rid),)
                     )
-
+                st.success("Результат удалён.")
                 st.rerun()
 
 
-# ---------------- КАЛЕНДАРЬ ----------------
+# =========================================================
+# КАЛЕНДАРЬ
+# =========================================================
 
 elif page == "Календарь":
 
     st.title("🗓️ Календарь тренировок")
+    st.caption("История занятий по месяцам.")
 
     chosen = st.date_input(
         "Выбери месяц",
@@ -673,81 +852,81 @@ elif page == "Календарь":
         start.replace(day=28) + timedelta(days=4)
     ).replace(day=1) - timedelta(days=1)
 
-    month = (
-        w[
-            (w.workout_date.dt.date >= start) &
-            (w.workout_date.dt.date <= end)
+    if w.empty:
+        month = pd.DataFrame()
+    else:
+        month = w[
+            (w["workout_date"].dt.date >= start) &
+            (w["workout_date"].dt.date <= end)
         ]
-        if not w.empty
-        else pd.DataFrame()
-    )
 
     if month.empty:
-
         st.info("В этом месяце тренировок пока нет.")
-
     else:
-
         daily = (
-            month.groupby(month.workout_date.dt.date)
+            month.groupby(month["workout_date"].dt.date)
             .agg(
                 Занятий=("id", "count"),
-                Дистанция_м=("distance_m", "sum")
+                Дистанция=("distance_m", "sum")
             )
-            .reset_index(names="Дата")
+            .reset_index()
         )
+
+        daily = daily.rename(columns={"workout_date": "Дата"})
 
         st.dataframe(
             daily.rename(columns={
-                "Дистанция_м": "Дистанция, м"
+                "workout_date": "Дата",
+                "Дистанция": "Дистанция, м"
             }),
             hide_index=True,
             use_container_width=True
         )
 
-        fig = px.bar(
-            daily,
-            x="Дата",
-            y="Дистанция_м",
-            labels={"Дистанция_м": "Дистанция, м"},
-            title="Объём плавания по дням"
+        section_title("Объём плавания по дням")
+
+        chart_data = daily.copy()
+        chart_data["Дата"] = chart_data["workout_date"].astype(str)
+
+        st.bar_chart(
+            chart_data.set_index("Дата")["Дистанция"],
+            color="#36cfc2",
+            height=300
         )
 
-        st.plotly_chart(
-            chart_layout(fig),
-            use_container_width=True
-        )
 
-
-# ---------------- ПИТАНИЕ ----------------
+# =========================================================
+# ПИТАНИЕ И ВОССТАНОВЛЕНИЕ
+# =========================================================
 
 elif page == "Питание":
 
     st.title("🍎 Питание и восстановление")
-
-    st.caption(
-        "Идеи разнообразного рациона. Подбирай еду "
-        "с учётом аппетита, самочувствия и потребностей."
-    )
+    st.caption("Идеи разнообразного питания и личные отметки воды.")
 
     meals = [
         ("🥣", "Завтрак", "Каша, йогурт, ягоды и орехи."),
         ("🍌", "Перекус", "Фрукт, тост или йогурт."),
         ("🍚", "Обед", "Рис, гречка или паста, белковый продукт и овощи."),
-        ("🍓", "После тренировки", "Приём пищи или перекус с углеводами и белком."),
+        ("🍓", "После тренировки", "Полноценный приём пищи или перекус."),
         ("🐟", "Ужин", "Рыба, тофу или бобовые, картофель и овощи."),
-        ("💧", "Питьё", "Пей регулярно и учитывай жажду.")
+        ("💧", "Питьё", "Пей регулярно и ориентируйся на жажду.")
     ]
 
     cols = st.columns(2)
 
-    for i, (icon, title, desc) in enumerate(meals):
-
+    for i, (icon, title, description) in enumerate(meals):
         with cols[i % 2]:
-            st.markdown(f"### {icon} {title}\n{desc}")
-            st.divider()
+            st.markdown(f"""
+            <div class="section-card">
+                <div style="font-size:25px;">{icon}</div>
+                <h3 style="font-size:18px;">{title}</h3>
+                <p>{description}</p>
+            </div>
+            """, unsafe_allow_html=True)
 
-    st.subheader("Дневник воды")
+    st.divider()
+    section_title("Дневник воды")
 
     day = st.date_input(
         "Дата",
@@ -755,34 +934,34 @@ elif page == "Питание":
         key="water_day"
     )
 
-    n = water(day)
+    amount = get_water(day)
 
-    st.metric("Отмечено стаканов", n)
+    st.metric("Отмечено стаканов", amount)
 
     a, b = st.columns(2)
 
     if a.button("− Убрать стакан", use_container_width=True):
-        set_water(day, n - 1)
+        set_water(day, amount - 1)
         st.rerun()
 
     if b.button("＋ Добавить стакан", use_container_width=True):
-        set_water(day, n + 1)
+        set_water(day, amount + 1)
         st.rerun()
 
-    st.info(
-        "Дневник воды — личная отметка, а не обязательная цель."
-    )
+    st.info("Дневник воды — личная отметка, а не обязательная цель.")
 
 
-# ---------------- ПОДВАЛ ----------------
+# =========================================================
+# ПОДВАЛ
+# =========================================================
 
 st.divider()
 
-st.caption(
-    "SwimTracker · Python + Streamlit + SQLite + Plotly"
-)
-
-st.caption(
-    "База swimtracker.db создаётся автоматически "
-    "рядом с приложением."
-)
+st.markdown("""
+<div style="text-align:center;padding:15px;color:#7894aa;font-size:12px;">
+    🏊 <b style="color:#43d8cc;">SwimTracker</b>
+    · Твой дневник плавания
+    <br><br>
+    Python · Streamlit · SQLite
+</div>
+""", unsafe_allow_html=True)
