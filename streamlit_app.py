@@ -61,11 +61,24 @@ def init_db():
             style TEXT NOT NULL
         );
 
+     
         CREATE TABLE IF NOT EXISTS water_log(
             log_date TEXT PRIMARY KEY,
             glasses INTEGER NOT NULL DEFAULT 0
         );
+
+        CREATE TABLE IF NOT EXISTS training_plans(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            plan_date TEXT NOT NULL,
+            title TEXT NOT NULL,
+            workout_type TEXT NOT NULL,
+            duration_min INTEGER NOT NULL,
+            distance_m INTEGER NOT NULL,
+            notes TEXT DEFAULT '',
+            completed INTEGER NOT NULL DEFAULT 0
+        );
         """)
+
 
 
 def query(sql, params=()):
