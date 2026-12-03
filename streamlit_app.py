@@ -127,6 +127,49 @@ def format_time(seconds):
     minutes, seconds = divmod(int(seconds), 60)
     return f"{minutes}:{seconds:02d}"
 
+def get_plans():
+    data = query(
+        "SELECT * FROM training_plans ORDER BY plan_date ASC, id ASC"
+    )
+    if not data.empty:
+        data["plan_date"] = pd.to_datetime(data["plan_date"])
+    return data
+
+
+def add_plan(day, title, workout_type, duration, distance, notes):
+    with connect() as con:
+        con.execute("""
+            INSERT INTO training_plans(
+                plan_date, title, workout_type,
+                duration_min, distance_m, notes
+            ) VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            day.isoformat(),
+            title,
+            workout_type,
+            int(duration),
+            int(distance),
+            notes.strip()
+        ))
+
+
+def complete_plan(plan_id):
+    with connect() as con:
+        con.execute("""
+            UPDATE training_plans
+            SET completed = 1
+            WHERE id = ?
+        """, (int(plan_id),))
+
+
+def delete_plan(plan_id):
+    with connect() as con:
+        con.execute(
+            "DELETE FROM training_plans WHERE id = ?",
+            (int(plan_id),)
+        )
+
+
 
 # =========================================================
 # НОВЫЙ ДИЗАЙН
