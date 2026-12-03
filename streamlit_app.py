@@ -775,6 +775,116 @@ if page == "🏠  Обзор":
             st.rerun()
 
         st.markdown('</div>', unsafe_allow_html=True)
+        
+    # =====================================================
+    # ПЛАН ТРЕНИРОВОК
+    # =====================================================
+    elif page == "📅 План тренировок":
+
+        st.markdown(
+            '<div class="eyebrow">ПЛАНИРОВАНИЕ</div>',
+            unsafe_allow_html=True
+        )
+        st.title("План тренировок")
+        st.caption("Создавай занятия и следи за своим расписанием.")
+
+        with st.expander("＋ Добавить новую тренировку", expanded=True):
+            with st.form("new_training_plan", clear_on_submit=True):
+                plan_date = st.date_input(
+                    "Дата тренировки",
+                    value=pd.Timestamp.today().date()
+                )
+                plan_title = st.text_input(
+                    "Название",
+                    placeholder="Например: Техника и выносливость"
+                )
+                workout_type = st.selectbox(
+                    "Тип занятия",
+                    ["Техника", "Выносливость", "Скорость",
+                     "Восстановление", "Комплекс"]
+                )
+                duration = st.number_input(
+                    "Продолжительность, минут",
+                    min_value=1,
+                    max_value=300,
+                    value=60
+                )
+                distance = st.number_input(
+                    "Планируемая дистанция, метров",
+                    min_value=0,
+                    max_value=50000,
+                    value=2000,
+                    step=100
+                )
+                notes = st.text_area("Заметки")
+
+                submitted = st.form_submit_button(
+                    "Сохранить план",
+                    use_container_width=True
+                )
+
+                if submitted:
+                    if plan_title.strip():
+                        add_plan(
+                            plan_date,
+                            plan_title.strip(),
+                            workout_type,
+                            duration,
+                            distance,
+                            notes
+                        )
+                        st.success("Тренировка запланирована!")
+                        st.rerun()
+                    else:
+                        st.warning("Введи название тренировки.")
+
+        st.divider()
+        st.subheader("Моё расписание")
+
+        plans = get_plans()
+
+        if plans.empty:
+            st.info("Пока планов нет. Добавь свою первую тренировку!")
+        else:
+            for _, plan in plans.iterrows():
+                with st.container(border=True):
+                    col1, col2 = st.columns([4, 1])
+
+                    with col1:
+                        st.markdown(f"### {plan['title']}")
+                        st.write(
+                            f"📅 {plan['plan_date'].strftime('%d.%m.%Y')}"
+                        )
+                        st.write(f"🏊 Тип: {plan['workout_type']}")
+                        st.write(
+                            f"⏱️ {plan['duration_min']} минут"
+                            f" · 📏 {plan['distance_m']} м"
+                        )
+
+                        if plan["notes"]:
+                            st.caption(f"Заметки: {plan['notes']}")
+
+                        if plan["completed"]:
+                            st.success("Тренировка выполнена")
+                        else:
+                            st.info("Ожидает выполнения")
+
+                    with col2:
+                        if not plan["completed"]:
+                            if st.button(
+                                "Выполнено",
+                                key=f"complete_{plan['id']}"
+                            ):
+                                complete_plan(plan["id"])
+                                st.rerun()
+
+                        if st.button(
+                            "Удалить",
+                            key=f"delete_{plan['id']}"
+                        ):
+                            delete_plan(plan["id"])
+                            st.rerun()
+
 
 
 # =========================================================
